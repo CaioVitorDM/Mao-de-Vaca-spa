@@ -1,5 +1,5 @@
 import { Icon } from '../../shared/ui/Icon'
-import { categories, categoryColor, percent, Asset, assetTypes } from '../../domain/finance'
+import { assetTypeColor, percent, Asset, assetTypes } from '../../domain/finance'
 import { panel } from '../../shared/ui/styles'
 
 export function Portfolio({
@@ -51,7 +51,7 @@ export function Portfolio({
         <h2 className="font-display text-lg font-extrabold">Aportes por classe</h2>
         <p className="mt-1 text-sm text-muted">Participação de cada classe no total aportado.</p>
         <div className="mt-5 grid gap-4">
-          {assetTypes.map((type, i) => {
+          {assetTypes.map((type) => {
             const value = assets.filter((a) => a.type === type).reduce((s, a) => s + a.invested, 0)
             const share = totalInvested ? (value / totalInvested) * 100 : 0
             return (
@@ -65,7 +65,7 @@ export function Portfolio({
                     className="h-full rounded-full"
                     style={{
                       width: `${share}%`,
-                      backgroundColor: categoryColor(categories[i].color),
+                      backgroundColor: assetTypeColor(type),
                     }}
                   />
                 </div>

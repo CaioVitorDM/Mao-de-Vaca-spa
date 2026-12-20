@@ -17,12 +17,7 @@ export function FinancePageContent({ app }: { app: ReturnType<typeof useFinanceA
     totalInvested,
     assets,
     setModal,
-    addHistoricalContribution,
-    removeContribution,
     contributions,
-    valuations,
-    saveValuation,
-    removeValuation,
     income,
     expenses,
     salary,
@@ -66,14 +61,11 @@ export function FinancePageContent({ app }: { app: ReturnType<typeof useFinanceA
           onEdit={(item) => setModal({ type: 'asset', item })}
         />
         <InvestmentHistory
+          hidden={hidden}
           assets={assets}
-          addHistoricalContribution={addHistoricalContribution}
-          removeContribution={removeContribution}
           contributions={contributions}
-          valuations={valuations}
+          totalInvested={totalInvested}
           display={display}
-          saveValuation={saveValuation}
-          removeValuation={removeValuation}
         />
       </>
     )

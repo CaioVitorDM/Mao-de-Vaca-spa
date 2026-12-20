@@ -75,5 +75,22 @@ export type Asset = { id: string; name: string; ticker: string; type: string; in
 export const currentPeriod = period(dateAt())
 export const assetTypes = ['Renda fixa', 'ETF', 'Fundo imobiliário', 'Ação', 'Outros']
 
+// Use the same chart colors as transaction categories, with a stable color per class.
+const assetCategoryNames: Record<string, string> = {
+  'Renda fixa': 'Moradia',
+  ETF: 'Telefonia',
+  'Fundo imobiliário': 'Esportes',
+  Ação: 'Família',
+  Outros: 'Impostos e taxas',
+}
+
+export const assetTypeColor = (type: string) =>
+  categoryColor(
+    (
+      categories.find((category) => category.name === assetCategoryNames[type]) ??
+      categories.find((category) => category.name === 'Outros')!
+    ).color,
+  )
+
 export type Contribution = { id: string; assetId: string; date: string; amount: number }
 export type PortfolioValuation = { month: string; value: number }

@@ -1,83 +1,243 @@
-import { useState, type FormEvent } from 'react'
-import { historyMonths } from '../../domain/investmentHistory'
-import {
-  period,
-  today,
-  type Asset,
-  type Contribution,
-  type PortfolioValuation,
-} from '../../domain/finance'
-import { control, field, panel, primary } from '../../shared/ui/styles'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { contributionsByType, historyMonths } from '../../domain/investmentHistory'
+import { assetTypeColor, type Asset, type Contribution } from '../../domain/finance'
+import { control, panel } from '../../shared/ui/styles'
 
 type Props = {
   assets: Asset[]
-  addHistoricalContribution: (assetId: string, date: string, amount: number) => void
-  removeContribution: (id: string) => void
   contributions: Contribution[]
-  valuations: PortfolioValuation[]
+  totalInvested: number
   display: (value: number) => string
-  saveValuation: (value: PortfolioValuation) => void
-  removeValuation: (month: string) => void
+  hidden: boolean
+}
+
+function chartMax(value: number) {
+  if (value <= 0) return 1
+  const magnitude = 10 ** Math.floor(Math.log10(value))
+  return ([1, 2, 4, 5, 10].find((n) => n * magnitude >= value) ?? 10) * magnitude
+}
+
+function axisLabel(value: number) {
+  return new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(
+    value,
+  )
+}
+
+type Segment = { label: string; value: number; color: string }
+type Bar = { key: string; label: string; segments: Segment[] }
+
+function MonthlyBars({
+  bars,
+  display,
+  hidden,
+  all,
+}: {
+  bars: Bar[]
+  display: (value: number) => string
+  hidden: boolean
+  all: boolean
+}) {
+  const plotRef = useRef<HTMLDivElement>(null)
+  const [tooltip, setTooltip] = useState<{
+    index: number
+    x: number
+    y: number
+    below: boolean
+  } | null>(null)
+  useEffect(() => {
+    if (!tooltip) return
+    const close = () => setTooltip(null)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [tooltip])
+  function showTooltip(index: number, element: HTMLElement) {
+    const rect = element.getBoundingClientRect()
+    const halfWidth = Math.min(116, (window.innerWidth - 16) / 2)
+    const below = rect.top < 190
+    setTooltip({
+      index,
+      x: Math.max(
+        halfWidth + 8,
+        Math.min(window.innerWidth - halfWidth - 8, rect.left + rect.width / 2),
+      ),
+      y: below ? rect.top + 12 : rect.top - 8,
+      below,
+    })
+  }
+  const [width, setWidth] = useState(320)
+  useEffect(() => {
+    const element = plotRef.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const labelStep = Math.max(1, Math.ceil((bars.length * 43) / Math.max(1, width - 52)))
+  const maximum = chartMax(
+    Math.max(0, ...bars.map((bar) => bar.segments.reduce((sum, s) => sum + s.value, 0))),
+  )
+  return (
+    <div ref={plotRef} className="mt-3 min-w-0 overflow-x-auto pt-3 pb-1">
+      <div
+        className="relative h-[190px] pb-9 pl-[52px]"
+        style={{ minWidth: all ? Math.max(240, bars.length * 32 + 52) : 0 }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 bottom-9 flex flex-col justify-between"
+        >
+          {[1, 0.75, 0.5, 0.25, 0].map((fraction) => (
+            <div key={fraction} className="relative h-px">
+              <span className="absolute top-0 left-0 -translate-y-1/2 text-[10px] tabular-nums text-muted sm:text-xs">
+                {hidden ? '•••' : axisLabel(maximum * fraction)}
+              </span>
+              <i className="absolute right-0 left-[52px] border-t border-dashed border-chart-grid" />
+            </div>
+          ))}
+        </div>
+        <div
+          className="relative grid h-full"
+          style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
+        >
+          {bars.map((bar, barIndex) => {
+            const total = bar.segments.reduce((sum, s) => sum + s.value, 0)
+            const description = `${bar.label}: ${display(total)}`
+            return (
+              <div
+                key={bar.key}
+                className="relative flex h-full items-end justify-center"
+                role="img"
+                tabIndex={0}
+                aria-label={description}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') showTooltip(barIndex, event.currentTarget)
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') setTooltip(null)
+                }}
+                onPointerDown={(event) => {
+                  if (event.pointerType === 'touch') {
+                    if (tooltip?.index === barIndex) setTooltip(null)
+                    else showTooltip(barIndex, event.currentTarget)
+                  }
+                }}
+                onFocus={(event) => showTooltip(barIndex, event.currentTarget)}
+                onBlur={() => setTooltip(null)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setTooltip(null)
+                }}
+              >
+                <div className="flex h-full w-[55%] max-w-[22px] flex-col-reverse">
+                  {bar.segments
+                    .filter((segment) => segment.value > 0)
+                    .map((segment, index, segments) => (
+                      <div
+                        key={segment.label}
+                        style={{
+                          height: `${(segment.value / maximum) * 100}%`,
+                          backgroundColor: segment.color,
+                        }}
+                        className={`shrink-0 ${index === segments.length - 1 ? 'rounded-t-[5px]' : ''}`}
+                      />
+                    ))}
+                </div>
+                {(all || barIndex % labelStep === 0) && (
+                  <span className="absolute top-full mt-1.5 flex flex-col items-center whitespace-nowrap text-[10px] leading-3 font-medium text-muted sm:text-xs">
+                    <span className="capitalize">
+                      {bar.key.slice(5)
+                        ? new Intl.DateTimeFormat('pt-BR', { month: 'short' })
+                            .format(new Date(2000, Number(bar.key.slice(5)) - 1, 1))
+                            .replace('.', '')
+                        : bar.label}
+                    </span>
+                    <span className="text-[9px] font-normal">{bar.key.slice(2, 4)}</span>
+                  </span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      {tooltip &&
+        createPortal(
+          <div
+            role="tooltip"
+            className="pointer-events-none fixed z-50 w-[min(232px,calc(100vw-16px))] rounded-xl border border-line bg-surface p-3 text-sm text-ink shadow-lg"
+            style={{
+              left: tooltip.x,
+              top: tooltip.y,
+              transform: tooltip.below ? 'translateX(-50%)' : 'translate(-50%, -100%)',
+            }}
+          >
+            <p className="mb-2 font-bold capitalize">{bars[tooltip.index].label}</p>
+            <div className="grid gap-1.5">
+              {bars[tooltip.index].segments
+                .filter((segment) => segment.value > 0)
+                .map((segment) => (
+                  <div key={segment.label} className="flex items-center gap-2">
+                    <i
+                      className="size-2.5 shrink-0 rounded-[3px]"
+                      style={{ backgroundColor: segment.color }}
+                    />
+                    <span className="min-w-0 text-muted">{segment.label}</span>
+                    <strong className="ml-auto whitespace-nowrap tabular-nums">
+                      {display(segment.value)}
+                    </strong>
+                  </div>
+                ))}
+              {bars[tooltip.index].segments.filter((segment) => segment.value > 0).length !== 1 && (
+                <div className="mt-1 flex justify-between gap-2 border-t border-line pt-2">
+                  <strong>Total</strong>
+                  <strong className="tabular-nums">
+                    {display(
+                      bars[tooltip.index].segments.reduce((sum, segment) => sum + segment.value, 0),
+                    )}
+                  </strong>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
 }
 
 export function InvestmentHistory({
   assets,
   contributions,
-  valuations,
+  totalInvested,
   display,
-  saveValuation,
-  removeValuation,
-  addHistoricalContribution,
-  removeContribution,
+  hidden,
 }: Props) {
   const [all, setAll] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [month, setMonth] = useState(period(new Date()))
-  const [value, setValue] = useState('')
-  const [historyForm, setHistoryForm] = useState(false)
-  const [historyAsset, setHistoryAsset] = useState('')
-  const [historyDate, setHistoryDate] = useState(today())
-  const [historyAmount, setHistoryAmount] = useState('')
-  function submitHistory(event: FormEvent) {
-    event.preventDefault()
-    const amount = Number(historyAmount)
-    if (
-      !assets.some((a) => a.id === historyAsset) ||
-      !historyDate ||
-      historyDate > today() ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    )
-      return
-    addHistoricalContribution(historyAsset, historyDate, amount)
-    setHistoryForm(false)
-    setHistoryAmount('')
-  }
-  const months = historyMonths(contributions, valuations, new Date(), all)
-  const maxContribution = Math.max(1, ...months.map((m) => m.contribution))
-  const maxValuation = Math.max(1, ...months.map((m) => m.valuation ?? 0))
-  const hasContributions = contributions.length > 0
-  const hasValuations = valuations.length > 0
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const amount = Number(value)
-    if (
-      !month ||
-      month > today().slice(0, 7) ||
-      value === '' ||
-      !Number.isFinite(amount) ||
-      amount < 0
-    )
-      return
-    saveValuation({ month, value: amount })
-    setEditing(false)
-    setValue('')
-  }
-  const width = Math.max(600, months.length * 54)
-  const left = 32
-  const step = (width - left * 2) / Math.max(1, months.length)
-  const x = (i: number) => left + step * (i + 0.5)
-  const y = (v: number, max: number) => 150 - (v / max) * 125
+  const months = historyMonths(contributions, totalInvested, new Date(), all)
+  const groups = contributionsByType(contributions, assets)
+  const activeTypes = [
+    ...new Set(months.flatMap((month) => [...(groups.get(month.key)?.keys() ?? [])])),
+  ].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const contributionBars = months.map((month) => ({
+    key: month.key,
+    label: month.label,
+    segments: activeTypes.map((type) => ({
+      label: type,
+      value: (groups.get(month.key)?.get(type) ?? 0) / 100,
+      color: assetTypeColor(type),
+    })),
+  }))
+  const balanceBars = months.map((month) => ({
+    key: month.key,
+    label: month.label,
+    segments: [
+      { label: 'Patrimônio aportado', value: month.balance, color: 'var(--color-chart-income)' },
+    ],
+  }))
+
   return (
     <div className="grid min-w-0 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,286 +246,66 @@ export function InvestmentHistory({
           {all ? 'Últimos 12 meses' : 'Todo o histórico'}
         </button>
       </div>
-      <section className={`${panel} min-w-0 p-5 sm:p-6`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-lg font-extrabold">Aportes mensais</h3>
-            <p className="mt-1 text-sm text-muted">Soma dos aportes registrados em cada mês.</p>
-          </div>
-          <button
-            className={control}
-            disabled={!assets.length}
-            onClick={() => setHistoryForm(!historyForm)}
-          >
-            Registrar aporte histórico
-          </button>
-        </div>
-        {historyForm && (
-          <form onSubmit={submitHistory} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <p className="text-sm text-muted sm:col-span-2">
-              Use para aportes antigos já incluídos no total do ativo. O saldo da carteira permanece
-              igual.
-            </p>
-            <label className="grid gap-1 text-sm">
-              Ativo
-              <select
-                required
-                value={historyAsset}
-                onChange={(e) => setHistoryAsset(e.target.value)}
-                className={field}
-              >
-                <option value="">Selecione</option>
-                {assets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.ticker} · {a.name}
-                  </option>
+      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+        <section className={`${panel} min-w-0 p-5 sm:p-6`}>
+          <h3 className="font-display text-lg font-extrabold tracking-tight">Aportes mensais</h3>
+          <p className="mt-1 text-sm text-muted">Compras agrupadas por classe de ativo.</p>
+          {activeTypes.length > 0 ? (
+            <>
+              <div className="flex flex-wrap gap-x-3 gap-y-2 pt-3 text-sm text-muted">
+                {activeTypes.map((type) => (
+                  <span key={type} className="flex items-center gap-1.5">
+                    <i
+                      className="size-2.5 rounded-[3px]"
+                      style={{ backgroundColor: assetTypeColor(type) }}
+                    />
+                    {type}
+                  </span>
                 ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm">
-              Data
-              <input
-                required
-                type="date"
-                min="1900-01-01"
-                max={today()}
-                value={historyDate}
-                onChange={(e) => setHistoryDate(e.target.value)}
-                className={field}
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Valor (R$)
-              <input
-                required
-                type="number"
-                min=".01"
-                max="999999999999.99"
-                step=".01"
-                value={historyAmount}
-                onChange={(e) => setHistoryAmount(e.target.value)}
-                className={field}
-              />
-            </label>
-            <div className="flex items-end gap-2">
-              <button className={primary}>Salvar</button>
-              <button type="button" className={control} onClick={() => setHistoryForm(false)}>
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
-        {!hasContributions ? (
-          <p className="py-6 text-sm text-muted">Nenhum aporte com data registrado ainda.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <svg
-              role="img"
-              aria-label="Gráfico de barras dos aportes mensais"
-              viewBox={`0 0 ${width} 185`}
-              style={{ minWidth: Math.min(width, 720), width: '100%' }}
-            >
-              <line
-                x1={left}
-                x2={width - left}
-                y1="150"
-                y2="150"
-                stroke="var(--color-chart-grid)"
-              />
-              {months.map((m, i) => (
-                <g key={m.key}>
-                  <rect
-                    x={x(i) - step * 0.28}
-                    y={y(m.contribution, maxContribution)}
-                    width={step * 0.56}
-                    height={150 - y(m.contribution, maxContribution)}
-                    rx="4"
-                    fill="var(--color-chart-income)"
-                  >
-                    <title>
-                      {m.label}: {display(m.contribution)}
-                    </title>
-                  </rect>
-                  <text
-                    x={x(i)}
-                    y="172"
-                    textAnchor="middle"
-                    fontSize="11"
-                    fill="var(--color-muted)"
-                  >
-                    {m.label}
-                  </text>
-                </g>
-              ))}
-            </svg>
-          </div>
-        )}
-        {hasContributions && (
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer font-bold">Registros de aportes</summary>
-            <ul className="mt-2 divide-y divide-line">
-              {[...contributions]
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
-                    <span className="grow">
-                      {c.date} ·{' '}
-                      {assets.find((a) => a.id === c.assetId)?.ticker ?? 'Ativo removido'} ·{' '}
-                      {display(c.amount)}
-                    </span>
-                    <button className={control} onClick={() => removeContribution(c.id)}>
-                      Excluir registro
-                    </button>
-                  </li>
-                ))}
-            </ul>
-            <p className="mt-2 text-muted">
-              Excluir um registro histórico mantém o total aportado do ativo.
-            </p>
-          </details>
-        )}
-      </section>
-      <section className={`${panel} min-w-0 p-5 sm:p-6`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-lg font-extrabold">Evolução do patrimônio</h3>
-            <p className="mt-1 text-sm text-muted">Valores totais informados por mês.</p>
-          </div>
-          <button
-            className={primary}
-            onClick={() => {
-              setMonth(period(new Date()))
-              setValue('')
-              setEditing(!editing)
-            }}
-          >
-            Registrar patrimônio
-          </button>
-        </div>
-        {editing && (
-          <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
-              Mês
-              <input
-                type="month"
-                required
-                max={period(new Date())}
-                min="1900-01"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                className={field}
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Patrimônio (R$)
-              <input
-                type="number"
-                required
-                min="0"
-                max="999999999999.99"
-                step=".01"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className={field}
-              />
-            </label>
-            <div className="flex gap-2">
-              <button className={primary}>Salvar</button>
-              <button type="button" className={control} onClick={() => setEditing(false)}>
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
-        {!hasValuations ? (
-          <p className="py-6 text-sm text-muted">
-            Informe o patrimônio de cada mês para acompanhar a evolução.
+              </div>
+              <MonthlyBars bars={contributionBars} display={display} hidden={hidden} all={all} />
+            </>
+          ) : (
+            <p className="py-6 text-sm text-muted">Nenhum aporte registrado no período.</p>
+          )}
+        </section>
+        <section className={`${panel} min-w-0 p-5 sm:p-6`}>
+          <h3 className="font-display text-lg font-extrabold tracking-tight">
+            Evolução do patrimônio
+          </h3>
+          <p className="mt-1 text-sm text-muted">
+            Valor aportado acumulado, sem cotações de mercado.
           </p>
-        ) : (
-          <>
-            <div className="mt-4 overflow-x-auto">
-              <svg
-                role="img"
-                aria-label="Gráfico de evolução do patrimônio informado"
-                viewBox={`0 0 ${width} 185`}
-                style={{ minWidth: Math.min(width, 720), width: '100%' }}
-              >
-                <line
-                  x1={left}
-                  x2={width - left}
-                  y1="150"
-                  y2="150"
-                  stroke="var(--color-chart-grid)"
-                />
-                {months.map((m, i) => (
-                  <g key={m.key}>
-                    {m.valuation !== undefined && (
-                      <>
-                        {i > 0 && months[i - 1].valuation !== undefined && (
-                          <line
-                            x1={x(i - 1)}
-                            y1={y(months[i - 1].valuation!, maxValuation)}
-                            x2={x(i)}
-                            y2={y(m.valuation, maxValuation)}
-                            stroke="var(--color-positive)"
-                            strokeWidth="3"
-                          />
-                        )}
-                        <circle
-                          cx={x(i)}
-                          cy={y(m.valuation, maxValuation)}
-                          r="5"
-                          fill="var(--color-positive)"
-                        >
-                          <title>
-                            {m.label}: {display(m.valuation)}
-                          </title>
-                        </circle>
-                      </>
-                    )}
-                    <text
-                      x={x(i)}
-                      y="172"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fill="var(--color-muted)"
-                    >
-                      {m.label}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-            </div>
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer font-bold">Registros de patrimônio</summary>
-              <ul className="mt-2 divide-y divide-line">
-                {[...valuations]
-                  .sort((a, b) => b.month.localeCompare(a.month))
-                  .map((v) => (
-                    <li key={v.month} className="flex flex-wrap items-center gap-2 py-2">
-                      <span className="grow">
-                        {v.month} · {display(v.value)}
-                      </span>
-                      <button
-                        className={control}
-                        onClick={() => {
-                          setMonth(v.month)
-                          setValue(String(v.value))
-                          setEditing(true)
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button className={control} onClick={() => removeValuation(v.month)}>
-                        Excluir
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </details>
-          </>
-        )}
-      </section>
+          {totalInvested || contributions.length ? (
+            <>
+              <div className="flex items-center gap-1.5 pt-3 text-sm text-muted">
+                <i className="size-2.5 rounded-[3px] bg-chart-income" />
+                Patrimônio aportado
+              </div>
+              <MonthlyBars bars={balanceBars} display={display} hidden={hidden} all={all} />
+            </>
+          ) : (
+            <p className="py-6 text-sm text-muted">Nenhum investimento registrado ainda.</p>
+          )}
+        </section>
+      </div>
+      {contributions.length > 0 && (
+        <details className={`${panel} p-5 text-sm`}>
+          <summary className="cursor-pointer font-bold">Aportes registrados</summary>
+          <ul className="mt-3 divide-y divide-line">
+            {[...contributions]
+              .sort((a, b) => b.date.localeCompare(a.date))
+              .map((c) => (
+                <li key={c.id} className="flex flex-wrap justify-between gap-2 py-2">
+                  <span>
+                    {c.date} · {assets.find((a) => a.id === c.assetId)?.ticker ?? 'Ativo removido'}
+                  </span>
+                  <strong>{display(c.amount)}</strong>
+                </li>
+              ))}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }

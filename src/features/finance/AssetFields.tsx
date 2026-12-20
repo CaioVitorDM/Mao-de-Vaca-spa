@@ -1,4 +1,4 @@
-import { assetTypes, today, type Asset } from '../../domain/finance'
+import { assetTypes, type Asset } from '../../domain/finance'
 import { field } from '../../shared/ui/styles'
 
 export function AssetFields({ asset }: { asset?: Asset }) {
@@ -38,20 +38,6 @@ export function AssetFields({ asset }: { asset?: Asset }) {
           defaultValue={asset?.invested}
         />
       </label>
-      {!asset && (
-        <label className="grid gap-1.5">
-          Data do aporte
-          <input
-            name="contributionDate"
-            type="date"
-            required
-            max={today()}
-            min="1900-01-01"
-            defaultValue={today()}
-            className={field}
-          />
-        </label>
-      )}
       {!asset && (
         <p className="font-normal text-muted">
           Se o código já estiver na carteira, o valor será somado ao total aportado.

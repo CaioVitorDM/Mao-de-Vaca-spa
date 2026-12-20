@@ -11,7 +11,6 @@ import {
   type Transaction,
   type Recurrence,
   type Asset,
-  type PortfolioValuation,
   today,
 } from '../../domain/finance'
 import { type Page } from '../navigation'
@@ -35,8 +34,6 @@ export function useFinanceApp() {
     setAssets,
     contributions,
     setContributions,
-    valuations,
-    setValuations,
     cloud,
   } = useFinanceData()
   const [paymentMessage, setPaymentMessage] = useState('')
@@ -150,22 +147,6 @@ export function useFinanceApp() {
     }
     setModal(null)
   }
-  function addHistoricalContribution(assetId: string, date: string, amount: number) {
-    setContributions((all) => [...all, { id: crypto.randomUUID(), assetId, date, amount }])
-  }
-  function removeContribution(id: string) {
-    setContributions((all) => all.filter((c) => c.id !== id))
-  }
-  function saveValuation(value: PortfolioValuation) {
-    setValuations((all) =>
-      [...all.filter((v) => v.month !== value.month), value].sort((a, b) =>
-        a.month.localeCompare(b.month),
-      ),
-    )
-  }
-  function removeValuation(month: string) {
-    setValuations((all) => all.filter((v) => v.month !== month))
-  }
   const overview = page === 'Visão geral'
   const portfolio = page === 'Investimentos'
   const options = [
@@ -234,10 +215,5 @@ export function useFinanceApp() {
     paid,
     paymentMessage,
     contributions,
-    valuations,
-    saveValuation,
-    removeValuation,
-    addHistoricalContribution,
-    removeContribution,
   }
 }
