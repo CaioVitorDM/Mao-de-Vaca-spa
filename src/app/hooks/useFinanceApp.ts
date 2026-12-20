@@ -1,3 +1,4 @@
+import { accountPeriods } from '../../domain/accountPeriods'
 import { selectFinanceView } from '../../domain/financeSelectors'
 import { useFinanceData } from './useFinanceData'
 import { useThemePreferences } from './useThemePreferences'
@@ -22,7 +23,6 @@ export function useFinanceApp() {
   const [page, setPage] = useState<Page>('Visão geral')
   const [selectedMonth, setMonth] = useState(() => period(dateAt()))
   const latestMonth = period(dateAt(1))
-  const month = selectedMonth <= latestMonth ? selectedMonth : latestMonth
   const {
     transactions,
     setTransactions,
@@ -36,6 +36,14 @@ export function useFinanceApp() {
     setContributions,
     cloud,
   } = useFinanceData()
+  const options = accountPeriods(cloud.account?.createdAt)
+  const earliestMonth = options[options.length - 1]
+  const month =
+    selectedMonth > latestMonth
+      ? latestMonth
+      : selectedMonth < earliestMonth
+        ? earliestMonth
+        : selectedMonth
   const [paymentMessage, setPaymentMessage] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [futureNotice, setFutureNotice] = useState('')
@@ -149,17 +157,6 @@ export function useFinanceApp() {
   }
   const overview = page === 'Visão geral'
   const portfolio = page === 'Investimentos'
-  const options = [
-    ...new Set([
-      month,
-      ...Array.from({ length: 13 }, (_, i) => period(dateAt(1 - i))),
-      ...transactions.map((t) => t.date.slice(0, 7)),
-      ...rules.map((rule) => rule.start.slice(0, 7)),
-    ]),
-  ]
-    .filter((key) => key <= latestMonth)
-    .sort()
-    .reverse()
   const addRecurring = () => setModal({ type: 'transaction', monthly: true })
   const recurringIncome = recurring
     .filter((t) => t.kind === 'Receita')

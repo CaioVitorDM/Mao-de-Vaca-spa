@@ -14,7 +14,7 @@ export type FinanceSnapshot = {
   contributions: Contribution[]
   valuations: PortfolioValuation[]
 }
-export type Account = { id: string; name?: string; email?: string }
+export type Account = { id: string; name?: string; email?: string; createdAt?: string }
 
 async function request(path: string, options: RequestInit = {}) {
   return fetch(`/api/v1${path}`, {

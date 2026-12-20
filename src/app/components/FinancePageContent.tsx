@@ -6,8 +6,10 @@ import { RecurringTransactions } from '../../features/transactions/RecurringTran
 import { Metric, Donut, Flow } from '../../features/dashboard/Charts'
 import { Transactions } from '../../features/transactions/Transactions'
 import { Icon } from '../../shared/ui/Icon'
+import { TransactionViewSelector } from '../../features/transactions/TransactionViewSelector'
+import { TransactionFilters } from '../../features/transactions/TransactionFilters'
 import { percent } from '../../domain/finance'
-import { panel, field } from '../../shared/ui/styles'
+import { panel } from '../../shared/ui/styles'
 
 export function FinancePageContent({ app }: { app: ReturnType<typeof useFinanceApp> }) {
   const {
@@ -159,27 +161,7 @@ export function FinancePageContent({ app }: { app: ReturnType<typeof useFinanceA
   else
     content = (
       <>
-        <div
-          className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-track p-1 sm:max-w-sm"
-          aria-label="Visualização de lançamentos"
-          role="group"
-        >
-          {(
-            [
-              ['Todos', false],
-              ['Recorrentes', true],
-            ] as const
-          ).map(([label, isRecurring]) => (
-            <button
-              key={label}
-              aria-pressed={recurringView === isRecurring}
-              onClick={() => setRecurringView(isRecurring)}
-              className={`min-h-11 rounded-[10px] px-2 text-sm font-bold ${recurringView === isRecurring ? 'bg-surface text-brand shadow-xs' : 'text-muted hover:bg-surface/60'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <TransactionViewSelector recurring={recurringView} onChange={setRecurringView} />
         {recurringView ? (
           <RecurringTransactions
             rows={recurring}
@@ -190,30 +172,12 @@ export function FinancePageContent({ app }: { app: ReturnType<typeof useFinanceA
           />
         ) : (
           <>
-            <div className="flex flex-wrap gap-3">
-              <label className="relative min-w-0 grow sm:max-w-sm">
-                <span className="sr-only">Buscar lançamento</span>
-                <span className="pointer-events-none absolute top-3 left-3 text-muted">
-                  <Icon name="search" size={18} />
-                </span>
-                <input
-                  className={`${field} pl-10`}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar lançamento"
-                />
-              </label>
-              <select
-                aria-label="Filtrar por tipo"
-                className={`${field} w-auto`}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option>Todos os tipos</option>
-                <option>Receita</option>
-                <option>Despesa</option>
-              </select>
-            </div>
+            <TransactionFilters
+              query={query}
+              onQueryChange={setQuery}
+              filter={filter}
+              onFilterChange={setFilter}
+            />
             <Transactions
               rows={rows.filter(
                 (t) =>
