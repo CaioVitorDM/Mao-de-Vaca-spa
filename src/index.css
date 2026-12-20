@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-display: 'Manrope', sans-serif;
+  --color-ink: #221a30;
+  --color-muted: #645c71;
+  --color-brand: #6d28d9;
+  --color-line: #ede8f3;
+  --color-canvas: #f9f7fc;
+  --color-surface: #fff;
+  --color-subtle: #faf8fd;
+  --color-raised: #f4eef9;
+  --color-track: #eee7f6;
+  --color-input-line: #ddd2eb;
+  --color-accent: #6d28d9;
+  --color-accent-hover: #571cb8;
+  --color-brand-soft: #f0e6fc;
+  --color-brand-fg: #6022b8;
+  --color-positive: #08664a;
+  --color-positive-soft: #e3f6ee;
+  --color-positive-hover: #d8f2e7;
+  --color-negative: #a52d5d;
+  --color-negative-soft: #fceaf0;
+  --color-chart-grid: #e8e0f0;
+  --color-chart-income: #7838de;
+  --color-chart-spending: #d7bef9;
+  --color-scrim: #21122e73;
+  --animate-brand-bob: brand-bob 1.2s ease-in-out infinite;
+
+  @keyframes brand-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    @apply bg-canvas;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-ink: #f4f4f4;
+    --color-muted: #c0c0c0;
+    --color-brand: #cdaaff;
+    --color-line: #373737;
+    --color-canvas: #111111;
+    --color-surface: #1b1b1b;
+    --color-subtle: #212121;
+    --color-raised: #262626;
+    --color-track: #303030;
+    --color-input-line: #777777;
+    --color-accent: #793cdb;
+    --color-accent-hover: #6c30cd;
+    --color-brand-soft: #352845;
+    --color-brand-fg: #e0c9ff;
+    --color-positive: #a0e7c9;
+    --color-positive-soft: #203c35;
+    --color-positive-hover: #2a4c42;
+    --color-negative: #ffb4cf;
+    --color-negative-soft: #462637;
+    --color-chart-grid: #464646;
+    --color-chart-income: #ab75ff;
+    --color-chart-spending: #dec8ff;
+    --color-scrim: #000c;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

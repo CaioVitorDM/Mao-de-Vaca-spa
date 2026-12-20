@@ -1,0 +1,43 @@
+import type { Asset, Recurrence, Transaction } from "../../domain/finance"
+
+export type FinanceSnapshot = { transactions: Transaction[]; rules: Recurrence[]; assets: Asset[]; paid: string[] }
+export type Account = { id: string; name?: string; email?: string }
+
+async function request(path: string, options: RequestInit = {}) {
+  return fetch(`/api/v1${path}`, { ...options, credentials: "same-origin", headers: { Accept: "application/json", ...options.headers } })
+}
+
+export async function getAccount(): Promise<Account | null> {
+  const response = await request("/auth/me")
+  if (response.status === 401 || response.status === 403) return null
+  if (!response.ok) throw new Error("Não foi possível consultar a conta.")
+  const data = await response.json()
+  const user = data?.user ?? data
+  return user?.id ? user as Account : null
+}
+
+export async function getFinance(): Promise<FinanceSnapshot> {
+  const response = await request("/finance")
+  if (!response.ok) throw new Error("Não foi possível carregar os dados da conta.")
+  const data = await response.json()
+  if (!data || !["transactions", "rules", "assets", "paid"].every(key => Array.isArray(data[key]))) throw new Error("Dados financeiros inválidos.")
+  return data as FinanceSnapshot
+}
+
+export async function putFinance(snapshot: FinanceSnapshot): Promise<void> {
+  const response = await request("/finance", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot) })
+  if (!response.ok) throw new Error("Não foi possível sincronizar os dados.")
+}
+
+export const googleLoginUrl = "/api/v1/auth/google"
+
+export const loginUrls = {
+  Google: "/api/v1/auth/google",
+  Apple: "/api/v1/auth/apple",
+  Microsoft: "/api/v1/auth/microsoft",
+} as const
+
+export async function logoutAccount(): Promise<void> {
+  const response = await request("/auth/logout", { method: "POST" })
+  if (!response.ok) throw new Error("Não foi possível sair da conta.")
+}
