@@ -3,7 +3,7 @@ export function readStorage<T>(key: string, fallback: T): T {
   try {
     if (typeof window === 'undefined') return fallback
     const stored = window.localStorage.getItem(key)
-    return stored === null ? fallback : JSON.parse(stored) as T
+    return stored === null ? fallback : (JSON.parse(stored) as T)
   } catch {
     return fallback
   }

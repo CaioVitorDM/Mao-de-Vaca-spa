@@ -32,8 +32,13 @@
   --animate-brand-bob: brand-bob 1.2s ease-in-out infinite;
 
   @keyframes brand-bob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
   }
 }
 

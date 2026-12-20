@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "format": "oxfmt",
+    "format": "oxfmt --write src tests vite.config.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "format:check": "oxfmt --check src tests vite.config.ts"
   },
   "dependencies": {
     "react": "^19.0.0",
