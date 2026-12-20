@@ -10,6 +10,7 @@ const paths = {
   downLeft: 'M17 7 7 17m0-10v10h10',
   calendar:
     'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 5h18M8 3v4m8-4v4',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
   plus: 'M12 5v14M5 12h14',
   chevron: 'm9 18 6-6-6-6',
   down: 'm6 9 6 6 6-6',

@@ -97,3 +97,131 @@
     }
   }
 }
+
+/* The report is mounted outside the app only while the print dialog is open. */
+@media screen {
+  #investment-print-report {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: #26183b !important;
+    color-scheme: light !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(#investment-print-report) > :not(#investment-print-report) {
+    display: none !important;
+  }
+
+  #investment-print-report {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10pt;
+    line-height: 1.45;
+    color: #26183b;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #investment-print-report .report-header {
+    background: #5421a5;
+    color: white;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+
+  #investment-print-report .report-brand {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #e7d7ff;
+  }
+
+  #investment-print-report h1 {
+    font-size: 22pt;
+    font-weight: bold;
+    margin: 5px 0;
+  }
+
+  #investment-print-report p {
+    margin: 4px 0;
+  }
+
+  #investment-print-report .report-summary {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  #investment-print-report .report-summary > div {
+    flex: 1;
+    background: #f2eafa;
+    border: 1px solid #e0cef5;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  #investment-print-report .report-summary span,
+  #investment-print-report .report-summary strong {
+    display: block;
+  }
+
+  #investment-print-report .report-summary strong {
+    color: #5421a5;
+    font-size: 14pt;
+    margin-top: 3px;
+  }
+
+  #investment-print-report section {
+    margin-bottom: 18px;
+  }
+
+  #investment-print-report h2 {
+    font-size: 14pt;
+    font-weight: bold;
+    color: #5421a5;
+    margin: 0 0 7px;
+    break-after: avoid;
+  }
+
+  #investment-print-report table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 9pt;
+  }
+
+  #investment-print-report thead {
+    display: table-header-group;
+    background: #eee4fb;
+    color: #5421a5;
+  }
+
+  #investment-print-report th,
+  #investment-print-report td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #e5dced;
+    overflow-wrap: anywhere;
+  }
+
+  #investment-print-report tr {
+    break-inside: avoid;
+  }
+
+  #investment-print-report footer {
+    color: #665775;
+    font-size: 8pt;
+    border-top: 1px solid #e5dced;
+    padding-top: 8px;
+  }
+}

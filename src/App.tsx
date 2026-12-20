@@ -6,6 +6,7 @@ import { nav } from './app/navigation'
 import { control, primary } from './shared/ui/styles'
 import { Brand } from './shared/ui/Brand'
 import { Editor } from './features/finance/Editor'
+import { InvestmentPdfExport } from './features/investments/InvestmentPdfExport'
 import { Settings } from './features/settings/Settings'
 
 export default function App() {
@@ -34,6 +35,9 @@ export default function App() {
     saveAsset,
     overview,
     portfolio,
+    assets,
+    contributions,
+    totalInvested,
     options,
     paid,
     paymentMessage,
@@ -179,8 +183,17 @@ export default function App() {
                   </span>
                 </label>
               )}
-              {!recurringView && (
+              {portfolio && (
+                <InvestmentPdfExport
+                  assets={assets}
+                  contributions={contributions}
+                  totalInvested={totalInvested}
+                  hidden={hidden}
+                />
+              )}
+              {(portfolio || !recurringView) && (
                 <button
+                  type="button"
                   className={`${primary} grow sm:grow-0`}
                   onClick={() => setModal({ type: portfolio ? 'asset' : 'transaction' })}
                 >
