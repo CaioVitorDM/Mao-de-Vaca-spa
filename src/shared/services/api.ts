@@ -31,12 +31,6 @@ export async function putFinance(snapshot: FinanceSnapshot): Promise<void> {
 
 export const googleLoginUrl = "/api/v1/auth/google"
 
-export const loginUrls = {
-  Google: "/api/v1/auth/google",
-  Apple: "/api/v1/auth/apple",
-  Microsoft: "/api/v1/auth/microsoft",
-} as const
-
 export async function logoutAccount(): Promise<void> {
   const response = await request("/auth/logout", { method: "POST" })
   if (!response.ok) throw new Error("Não foi possível sair da conta.")

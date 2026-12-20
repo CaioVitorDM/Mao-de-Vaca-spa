@@ -1,4 +1,4 @@
-import { loginUrls, type Account } from "../../shared/services/api"
+import { googleLoginUrl, type Account } from "../../shared/services/api"
 import { useEffect, useRef } from "react"
 import { Icon } from "../../shared/ui/Icon"
 import { control } from "../../shared/ui/styles"
@@ -23,9 +23,7 @@ function AccountPreview({ account, onLogout }: { account: Account | null; onLogo
         <div className="min-w-0 text-sm"><p className="font-bold">{account?.name ?? "Acesso à conta"}</p><p className="mt-0.5 text-muted">{account ? account.email ?? "Conta conectada" : "Modo local"}</p></div>
       </div>
       {account ? <button type="button" className={`${control} w-full`} onClick={onLogout}>Sair da conta</button> :
-        <div className="grid gap-2">{Object.entries(loginUrls).map(([provider, url]) =>
-          <a key={provider} href={url} className={`${control} w-full`}>{provider === "Google" && <GoogleMark />} Entrar com {provider === "Apple" ? "a Apple" : provider}</a>
-        )}</div>}
+        <a href={googleLoginUrl} className={`${control} w-full`}><GoogleMark /> Entrar com Google</a>}
     </div>
   </section>
 }

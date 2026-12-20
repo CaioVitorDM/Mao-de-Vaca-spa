@@ -31,7 +31,7 @@ Para subir SPA, API e PostgreSQL juntos, consulte `compose.web.yaml` e o README 
 
 ## Conta e dados
 
-O login utiliza Google, Apple ou Microsoft por meio da API. Sem sessão, a aplicação funciona com dados locais. Após login, os dados são sincronizados com a conta. Os dados locais não são importados automaticamente.
+O login utiliza Google por meio da API. Sem sessão, a aplicação funciona com dados locais. Após login, os dados são sincronizados com a conta. Os dados locais não são importados automaticamente.
 
 ## Organização
 
