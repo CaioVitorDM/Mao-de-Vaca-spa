@@ -43,7 +43,7 @@ export function Donut({ groups, total, display }: { groups: (typeof categories[n
         <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center"><span className="text-sm text-muted">Total gasto</span><strong className="mt-1 font-display text-[17px] font-extrabold tracking-tight">{display(total)}</strong></div>
       </div>
       <ul className="grid w-full min-w-0 gap-2 text-sm">
-        {groups.map(group => <li key={group.name} className="flex min-h-6 items-center gap-2.5"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: categoryColor(group.color) }} /><span className="text-muted">{group.name}</span><strong className="ml-auto whitespace-nowrap font-bold">{percent(total ? group.value / total * 100 : 0)}</strong></li>)}
+        {active.map(group => <li key={group.name} className="flex min-h-6 items-center gap-2.5"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: categoryColor(group.color) }} /><span className="text-muted">{group.name}</span><strong className="ml-auto whitespace-nowrap font-bold">{percent(total ? group.value / total * 100 : 0)}</strong></li>)}
       </ul>
     </div>
   </section>

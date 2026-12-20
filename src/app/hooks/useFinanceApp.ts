@@ -1,7 +1,8 @@
+import { removeExampleData } from "../../shared/services/removeExampleData"
 import { useCloudFinance } from "./useCloudFinance"
 import { readStorage, writeStorage } from "../../shared/services/storage"
 import { useEffect, useLayoutEffect, useState } from "react"
-import { categories, monthName, dateAt, period, money, type Transaction, type Recurrence, occurrence, type Asset, initialRules, initialTransactions, initialAssets } from "../../domain/finance"
+import { categories, monthName, dateAt, period, money, type Transaction, type Recurrence, occurrence, type Asset } from "../../domain/finance"
 import { type Page } from "../navigation"
 import { type PaymentControls } from "../../features/transactions/Transactions"
 import { type Modal } from "../../features/finance/Editor"
@@ -23,15 +24,15 @@ export function useFinanceApp() {
   }, [])
   const [page, setPage] = useState<Page>('Visão geral')
   const [selectedMonth, setMonth] = useState(() => period(dateAt()))
-  const latestMonth = period(dateAt())
+  const latestMonth = period(dateAt(1))
   const month = selectedMonth <= latestMonth ? selectedMonth : latestMonth
   const [transactions, setTransactions] = useState(() => {
-    const saved = readStorage("mao-de-vaca:transactions:v1", initialTransactions)
-    return Array.isArray(saved) ? saved : initialTransactions
+    const saved = readStorage<Transaction[]>("mao-de-vaca:transactions:v1", [])
+    return Array.isArray(saved) ? removeExampleData.transactions(saved) : []
   })
   const [rules, setRules] = useState(() => {
-    const saved = readStorage("mao-de-vaca:rules:v1", initialRules)
-    return Array.isArray(saved) ? saved : initialRules
+    const saved = readStorage<Recurrence[]>("mao-de-vaca:rules:v1", [])
+    return Array.isArray(saved) ? removeExampleData.rules(saved) : []
   })
   const [paid, setPaid] = useState<Set<string>>(() => {
     const saved = readStorage<string[]>("mao-de-vaca:paid:v1", [])
@@ -39,8 +40,8 @@ export function useFinanceApp() {
   })
   const [paymentMessage, setPaymentMessage] = useState('')
   const [assets, setAssets] = useState(() => {
-    const saved = readStorage("mao-de-vaca:assets:v1", initialAssets)
-    return Array.isArray(saved) ? saved : initialAssets
+    const saved = readStorage<Asset[]>("mao-de-vaca:assets:v1", [])
+    return Array.isArray(saved) ? removeExampleData.assets(saved) : []
   })
   const [hidden, setHidden] = useState(() => readStorage<boolean>("mao-de-vaca:hidden:v1", false))
   const cloud = useCloudFinance({ transactions, rules, assets, paid: [...paid] }, {
@@ -109,7 +110,7 @@ export function useFinanceApp() {
       setFutureNotice('')
     } else {
       const date = new Date(`${savedMonth}-01T12:00:00`)
-      setFutureNotice(`Lançamento agendado para ${monthName(date)} de ${date.getFullYear()}. Esse mês não está disponível no seletor ainda.`)
+      setFutureNotice(`Lançamento agendado para ${monthName(date)} de ${date.getFullYear()}. A visualização está disponível até o próximo mês.`)
     }
     setQuery(''); setFilter('Todos os tipos'); setModal(null)
   }
@@ -126,7 +127,7 @@ export function useFinanceApp() {
   }
   const overview = page === 'Visão geral'
   const portfolio = page === 'Investimentos'
-  const options = [...new Set([month, ...Array.from({ length: 12 }, (_, i) => period(dateAt(-i))), ...transactions.map(t => t.date.slice(0, 7)), ...rules.map(rule => rule.start.slice(0, 7))])].filter(key => key <= latestMonth).sort().reverse()
+  const options = [...new Set([month, ...Array.from({ length: 13 }, (_, i) => period(dateAt(1 - i))), ...transactions.map(t => t.date.slice(0, 7)), ...rules.map(rule => rule.start.slice(0, 7))])].filter(key => key <= latestMonth).sort().reverse()
   const addRecurring = () => setModal({ type: 'transaction', monthly: true })
   const recurringIncome = recurring.filter(t => t.kind === 'Receita').reduce((sum, t) => sum + t.value, 0)
   const recurringExpenses = recurring.filter(t => t.kind === 'Despesa').reduce((sum, t) => sum + t.value, 0)
